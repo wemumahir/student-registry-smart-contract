@@ -1,0 +1,8 @@
+.venv/
+.env
+__pycache__/
+# Adresse locale ecrite par deploy.py (differente sur chaque machine / Ganache)
+artifacts/deployment.json
+# Fichiers generes par Remix Desktop s'il ouvre le dossier contracts/
+contracts/artifacts/
+contracts/.deps/

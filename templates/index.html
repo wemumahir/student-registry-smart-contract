@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registre des étudiants</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <h1>Registre des étudiants</h1>
+      <p class="subtitle">Application Web3 : Flask / MetaMask + Smart Contract Solidity (Ganache &amp; Polygon Amoy)</p>
+    </div>
+    <ol class="flow" aria-label="Fonctionnement">
+      <li>Utilisateur</li>
+      <li>Site Web</li>
+      <li>Web3 / MetaMask</li>
+      <li>Smart Contract</li>
+      <li>Blockchain</li>
+    </ol>
+  </header>
+
+  <section class="wallet-bar" aria-label="Connexion portefeuille et réseau">
+    <div class="wallet-actions">
+      <button type="button" class="btn-inline" id="connectWalletBtn">Connecter MetaMask</button>
+      <button type="button" class="btn-inline polygon" id="switchAmoyBtn">Polygon Amoy (Testnet)</button>
+      <button type="button" class="secondary" id="serverModeBtn" hidden>Revenir au mode Serveur (Ganache)</button>
+    </div>
+    <div class="contract-row" id="contractRow" hidden>
+      <label for="contractAddressInput">Adresse du contrat (réseau actif) :</label>
+      <div class="contract-input-group">
+        <input id="contractAddressInput" type="text" placeholder="0x... (adresse déployée sur Remix / Polygon Amoy)" spellcheck="false">
+        <button type="button" class="secondary" id="applyContractBtn">Appliquer</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="status" id="status" aria-live="polite">
+    <span class="pill" id="statusConnection">Connexion…</span>
+    <span class="pill">Mode <strong id="statusMode">Serveur</strong></span>
+    <span class="pill">Chaîne <strong id="statusChain">–</strong></span>
+    <span class="pill">Bloc <strong id="statusBlock">–</strong></span>
+    <span class="pill">Contrat <code id="statusContract">–</code></span>
+    <span class="pill">Compte <code id="statusAccount">–</code></span>
+  </section>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Ajouter un étudiant</h2>
+      <form id="studentForm" autocomplete="off">
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" maxlength="64" required placeholder="ex : Alaoui">
+        <label for="prenom">Prénom</label>
+        <input id="prenom" name="prenom" maxlength="64" required placeholder="ex : Sara">
+        <button type="submit" id="submitBtn">Enregistrer sur la blockchain</button>
+      </form>
+      <div id="txResult" class="tx-result" hidden></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Étudiants enregistrés <span class="count" id="studentCount">0</span></h2>
+        <button type="button" class="secondary" id="refreshBtn">Actualiser</button>
+      </div>
+      <p class="hint">Liste lue directement dans le smart contract (<code>getStudents()</code>).</p>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Nom</th><th>Prénom</th></tr>
+        </thead>
+        <tbody id="studentRows">
+          <tr><td colspan="3" class="empty">Chargement…</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

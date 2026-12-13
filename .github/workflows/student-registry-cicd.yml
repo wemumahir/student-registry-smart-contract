@@ -1,0 +1,89 @@
+name: Student Registry CI/CD
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy_network:
+        description: "Target testnet (requires RPC_URL and PRIVATE_KEY secrets)"
+        required: true
+        default: "polygon-amoy"
+        type: choice
+        options:
+          - polygon-amoy
+          - sepolia
+
+jobs:
+  ci:
+    name: Run Integration & API Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Foundry (Anvil local EVM node)
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Start Anvil & run StudentRegistry integration tests
+        env:
+          RPC_URL: http://127.0.0.1:8545
+        run: |
+          anvil --host 127.0.0.1 --port 8545 --evm-version paris > /tmp/anvil.log 2>&1 &
+          ANVIL_PID=$!
+          trap "kill $ANVIL_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 15); do
+            if python -c "from web3 import Web3; exit(0 if Web3(Web3.HTTPProvider('http://127.0.0.1:8545')).is_connected() else 1)"; then
+              break
+            fi
+            sleep 1
+          done
+          python -m unittest test_app -v
+
+  deploy:
+    name: Deploy StudentRegistry to Testnet
+    needs: ci
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.deploy_network }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate secrets and deploy contract
+        env:
+          RPC_URL: ${{ secrets.RPC_URL }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+        run: |
+          if [ -z "$RPC_URL" ] || [ -z "$PRIVATE_KEY" ]; then
+            echo "::error::Missing RPC_URL or PRIVATE_KEY GitHub Actions secret."
+            exit 1
+          fi
+          python deploy.py
+
+      - name: Upload deployment receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-registry-deployment-${{ inputs.deploy_network }}
+          path: artifacts/deployment.json
